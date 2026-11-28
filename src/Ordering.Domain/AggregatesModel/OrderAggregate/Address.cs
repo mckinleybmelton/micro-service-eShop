@@ -1,4 +1,4 @@
-﻿using eShop.Ordering.Domain.SeedWork;
+using eShop.Ordering.Domain.SeedWork;
 
 namespace eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 
@@ -19,6 +19,18 @@ public class Address : ValueObject
         State = state;
         Country = country;
         ZipCode = zipcode;
+    }
+
+    public bool IsUnitedStates()
+    {
+        if (string.IsNullOrWhiteSpace(Country))
+        {
+            return false;
+        }
+
+        var normalized = Country.Trim().ToUpperInvariant().Replace(".", string.Empty);
+
+        return normalized is "US" or "USA" or "UNITED STATES" or "UNITED STATES OF AMERICA";
     }
 
     protected override IEnumerable<object> GetEqualityComponents()
