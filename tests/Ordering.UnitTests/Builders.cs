@@ -4,9 +4,17 @@ namespace eShop.Ordering.UnitTests.Domain;
 
 public class AddressBuilder
 {
+    private string _country = "country";
+
+    public AddressBuilder WithCountry(string country)
+    {
+        _country = country;
+        return this;
+    }
+
     public Address Build()
     {
-        return new Address("street", "city", "state", "country", "zipcode");
+        return new Address("street", "city", "state", _country, "zipcode");
     }
 }
 
@@ -29,9 +37,10 @@ public class OrderBuilder
         decimal unitPrice,
         decimal discount,
         string pictureUrl,
-        int units = 1)
+        int units = 1,
+        ExportClassification exportClassification = ExportClassification.Unrestricted)
     {
-        order.AddOrderItem(productId, productName, unitPrice, discount, pictureUrl, units);
+        order.AddOrderItem(productId, productName, unitPrice, discount, pictureUrl, units, exportClassification);
         return this;
     }
 

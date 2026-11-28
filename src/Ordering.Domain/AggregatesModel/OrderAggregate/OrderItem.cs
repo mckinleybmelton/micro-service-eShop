@@ -18,9 +18,12 @@ public class OrderItem
 
     public int ProductId { get; private set; }
 
+    public ExportClassification ExportClassification { get; private set; }
+
     protected OrderItem() { }
 
-    public OrderItem(int productId, string productName, decimal unitPrice, decimal discount, string pictureUrl, int units = 1)
+    public OrderItem(int productId, string productName, decimal unitPrice, decimal discount, string pictureUrl, int units = 1,
+        ExportClassification exportClassification = ExportClassification.Unrestricted)
     {
         if (units <= 0)
         {
@@ -39,6 +42,7 @@ public class OrderItem
         Discount = discount;
         Units = units;
         PictureUrl = pictureUrl;
+        ExportClassification = exportClassification;
     }
     
     public void SetNewDiscount(decimal discount)

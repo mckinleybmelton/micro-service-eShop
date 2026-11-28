@@ -21,6 +21,18 @@ public class Address : ValueObject
         ZipCode = zipcode;
     }
 
+    public bool IsUnitedStates()
+    {
+        if (string.IsNullOrWhiteSpace(Country))
+        {
+            return false;
+        }
+
+        var normalized = Country.Trim().ToUpperInvariant().Replace(".", string.Empty);
+
+        return normalized is "US" or "USA" or "UNITED STATES" or "UNITED STATES OF AMERICA";
+    }
+
     protected override IEnumerable<object> GetEqualityComponents()
     {
         // Using a yield return statement to return each element one at a time

@@ -9,5 +9,6 @@ public class BasketItem
     public decimal OldUnitPrice { get; init; }
     public int Quantity { get; init; }
     public string PictureUrl { get; init; }
+    public ExportClassification ExportClassification { get; init; } = ExportClassification.Unrestricted;
 }
 

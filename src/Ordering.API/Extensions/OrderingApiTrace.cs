@@ -10,4 +10,7 @@ internal static partial class OrderingApiTrace
 
     [LoggerMessage(EventId = 3, EventName = "BuyerAndPaymentValidatedOrUpdated", Level = LogLevel.Trace, Message = "Buyer {BuyerId} and related payment method were validated or updated for order Id: {OrderId}.")]
     public static partial void LogOrderBuyerAndPaymentValidatedOrUpdated(ILogger logger, int buyerId, int orderId);
+
+    [LoggerMessage(EventId = 4, EventName = "OrderHeldForComplianceReview", Level = LogLevel.Information, Message = "Order {OrderId} held for compliance review")]
+    public static partial void LogOrderHeldForComplianceReview(ILogger logger, int orderId);
 }

@@ -1,10 +1,14 @@
-﻿using FluentValidation;
+﻿using eShop.Ordering.API.Application.Configuration;
+using FluentValidation;
 
 internal static class Extensions
 {
     public static void AddApplicationServices(this IHostApplicationBuilder builder)
     {
         var services = builder.Services;
+
+        services.Configure<OrderingFeatureOptions>(
+            builder.Configuration.GetSection(OrderingFeatureOptions.SectionName));
         
         // Add the authentication services to DI
         builder.AddDefaultAuthentication();
