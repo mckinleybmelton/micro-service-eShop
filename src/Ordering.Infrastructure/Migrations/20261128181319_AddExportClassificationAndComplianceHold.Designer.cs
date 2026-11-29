@@ -171,8 +171,10 @@ partial class _20261128181319_AddExportClassificationAndComplianceHold
 
                 b.Property<string>("ExportClassification")
                     .IsRequired()
+                    .ValueGeneratedOnAdd()
                     .HasMaxLength(30)
-                    .HasColumnType("character varying(30)");
+                    .HasColumnType("character varying(30)")
+                    .HasDefaultValue("Controlled");
 
                 b.Property<int>("OrderId")
                     .HasColumnType("integer");

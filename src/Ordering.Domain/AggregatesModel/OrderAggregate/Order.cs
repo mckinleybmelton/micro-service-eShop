@@ -67,7 +67,7 @@ public class Order
     // so any behavior (discounts, etc.) and validations are controlled by the AggregateRoot 
     // in order to maintain consistency between the whole Aggregate. 
     public void AddOrderItem(int productId, string productName, decimal unitPrice, decimal discount, string pictureUrl, int units = 1,
-        ExportClassification exportClassification = ExportClassification.Unrestricted)
+        ExportClassification exportClassification = ExportClassification.Controlled)
     {
         var existingOrderForProduct = _orderItems.SingleOrDefault(o => o.ProductId == productId);
 
@@ -90,10 +90,11 @@ public class Order
     }
 
     /// <summary>
-    /// Controlled item(s) shipping outside the United States require compliance review before stock validation.
+    /// Export-controlled item(s) (including missing/unknown classification) shipping outside the
+    /// United States require compliance review before stock validation. Only explicit Unrestricted skips hold.
     /// </summary>
     public bool RequiresComplianceReview() =>
-        _orderItems.Any(i => i.ExportClassification == ExportClassification.Controlled)
+        _orderItems.Any(i => ExportClassificationRules.IsExportControlled(i.ExportClassification))
         && !Address.IsUnitedStates();
 
     public void SetPaymentMethodVerified(int buyerId, int paymentId)

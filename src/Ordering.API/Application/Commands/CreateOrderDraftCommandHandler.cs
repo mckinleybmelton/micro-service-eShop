@@ -59,5 +59,5 @@ public record OrderItemDTO
 
     public string PictureUrl { get; init; }
 
-    public ExportClassification ExportClassification { get; init; } = ExportClassification.Unrestricted;
+    public ExportClassification ExportClassification { get; init; } = ExportClassification.Controlled;
 }

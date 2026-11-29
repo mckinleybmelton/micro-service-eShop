@@ -23,7 +23,7 @@ public class OrderItem
     protected OrderItem() { }
 
     public OrderItem(int productId, string productName, decimal unitPrice, decimal discount, string pictureUrl, int units = 1,
-        ExportClassification exportClassification = ExportClassification.Unrestricted)
+        ExportClassification exportClassification = ExportClassification.Controlled)
     {
         if (units <= 0)
         {

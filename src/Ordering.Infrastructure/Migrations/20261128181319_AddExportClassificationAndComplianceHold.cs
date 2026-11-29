@@ -17,7 +17,7 @@ public partial class _20261128181319_AddExportClassificationAndComplianceHold : 
             type: "character varying(30)",
             maxLength: 30,
             nullable: false,
-            defaultValue: "Unrestricted");
+            defaultValue: "Controlled");
     }
 
     /// <inheritdoc />

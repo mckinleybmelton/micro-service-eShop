@@ -14,7 +14,8 @@ class OrderItemEntityTypeConfiguration
 
         orderItemConfiguration.Property(o => o.ExportClassification)
             .HasConversion<string>()
-            .HasMaxLength(30);
+            .HasMaxLength(30)
+            .HasDefaultValue(ExportClassification.Controlled);
 
         orderItemConfiguration.Property<int>("OrderId");
     }

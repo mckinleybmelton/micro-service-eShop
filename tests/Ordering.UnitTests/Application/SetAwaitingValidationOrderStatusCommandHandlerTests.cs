@@ -79,6 +79,26 @@ public class SetAwaitingValidationOrderStatusCommandHandlerTests
         Assert.IsFalse(result);
     }
 
+    [TestMethod]
+    public async Task Handle_holds_when_classification_defaults_to_controlled_outside_us_and_feature_enabled()
+    {
+        // Omitting explicit classification uses Controlled default — must not silently skip hold.
+        var address = new AddressBuilder().WithCountry("Japan").Build();
+        var order = new OrderBuilder(address)
+            .AddOne(1, "part", 10m, 0, string.Empty)
+            .Build();
+
+        _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
+        _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var handler = CreateHandler(complianceHoldEnabled: true);
+        var result = await handler.Handle(new SetAwaitingValidationOrderStatusCommand(1), CancellationToken.None);
+
+        Assert.IsTrue(result);
+        Assert.AreEqual(ExportClassification.Controlled, order.OrderItems.Single().ExportClassification);
+        Assert.AreEqual(OrderStatus.AwaitingComplianceReview, order.OrderStatus);
+    }
+
     private SetAwaitingValidationOrderStatusCommandHandler CreateHandler(bool complianceHoldEnabled)
     {
         var options = Options.Create(new OrderingFeatureOptions { ComplianceHold = complianceHoldEnabled });

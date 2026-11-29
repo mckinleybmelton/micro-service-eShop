@@ -1,4 +1,6 @@
-﻿namespace eShop.Ordering.API.Application.Models;
+﻿using System.Text.Json.Serialization;
+
+namespace eShop.Ordering.API.Application.Models;
 
 public class BasketItem
 {
@@ -9,6 +11,11 @@ public class BasketItem
     public decimal OldUnitPrice { get; init; }
     public int Quantity { get; init; }
     public string PictureUrl { get; init; }
-    public ExportClassification ExportClassification { get; init; } = ExportClassification.Unrestricted;
-}
 
+    /// <summary>
+    /// Optional inbound classification from the basket. Null/omitted is resolved to Controlled
+    /// when creating order lines (fail closed). Explicit Unrestricted is preserved.
+    /// </summary>
+    [JsonConverter(typeof(NullableExportClassificationJsonConverter))]
+    public ExportClassification? ExportClassification { get; init; }
+}

@@ -19,7 +19,8 @@ public static class BasketItemExtensions
             PictureUrl = item.PictureUrl,
             UnitPrice = item.UnitPrice,
             Units = item.Quantity,
-            ExportClassification = item.ExportClassification
+            // Missing/omitted classification → Controlled (fail closed); explicit Unrestricted preserved.
+            ExportClassification = ExportClassificationRules.FromOptional(item.ExportClassification)
         };
     }
 }
