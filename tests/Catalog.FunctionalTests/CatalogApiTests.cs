@@ -139,6 +139,7 @@ public sealed class CatalogApiTests : IClassFixture<CatalogApiFixture>
     public async Task UpdateCatalogItemClassificationPersistsWithFeatureFlagOff(double version)
     {
         // FeatureFlags:CatalogItemClassificationChanged defaults to false; classification still updates.
+        // Flip relative to the current value so v1/v2 runs against the shared DB stay independent.
         var httpClient = CreateHttpClient(new ApiVersion(version));
 
         var response = await httpClient.GetAsync("/api/catalog/items/2", TestContext.Current.CancellationToken);
@@ -146,8 +147,10 @@ public sealed class CatalogApiTests : IClassFixture<CatalogApiFixture>
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var itemToUpdate = JsonSerializer.Deserialize<CatalogItem>(body, _jsonSerializerOptions);
 
-        Assert.Equal(ExportClassification.Controlled, itemToUpdate.ExportClassification);
-        itemToUpdate.ExportClassification = ExportClassification.Unrestricted;
+        var targetClassification = itemToUpdate.ExportClassification == ExportClassification.Controlled
+            ? ExportClassification.Unrestricted
+            : ExportClassification.Controlled;
+        itemToUpdate.ExportClassification = targetClassification;
 
         response = version switch
         {
@@ -163,7 +166,7 @@ public sealed class CatalogApiTests : IClassFixture<CatalogApiFixture>
         var updatedItem = JsonSerializer.Deserialize<CatalogItem>(body, _jsonSerializerOptions);
 
         Assert.Equal(itemToUpdate.Id, updatedItem.Id);
-        Assert.Equal(ExportClassification.Unrestricted, updatedItem.ExportClassification);
+        Assert.Equal(targetClassification, updatedItem.ExportClassification);
     }
 
     [Theory]
