@@ -31,16 +31,29 @@ public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEve
         }
     }
 
-    public async Task SaveEventAndCatalogContextChangesAsync(IntegrationEvent evt)
-    {
-        CatalogApiTrace.LogCatalogIntegrationEventSaving(logger, evt.Id, evt.GetType().Name);
+    public Task SaveEventAndCatalogContextChangesAsync(IntegrationEvent evt) =>
+        SaveEventsAndCatalogContextChangesAsync([evt]);
 
-        if (evt is CatalogItemClassificationChangedIntegrationEvent classificationChanged)
+    public async Task SaveEventsAndCatalogContextChangesAsync(IEnumerable<IntegrationEvent> events)
+    {
+        var eventList = events as IList<IntegrationEvent> ?? events.ToList();
+
+        foreach (var evt in eventList)
         {
-            CatalogApiTrace.LogCatalogItemClassificationEventEnqueued(
-                logger,
-                classificationChanged.ProductId,
-                classificationChanged.Id);
+            CatalogApiTrace.LogCatalogIntegrationEventSaving(logger, evt.Id, evt.GetType().Name);
+
+            if (evt is CatalogItemClassificationChangedIntegrationEvent classificationChanged)
+            {
+                CatalogApiTrace.LogCatalogItemClassificationChanged(
+                    logger,
+                    classificationChanged.ProductId,
+                    classificationChanged.OldClassification,
+                    classificationChanged.NewClassification);
+                CatalogApiTrace.LogCatalogItemClassificationEventEnqueued(
+                    logger,
+                    classificationChanged.ProductId,
+                    classificationChanged.Id);
+            }
         }
 
         //Use of an EF Core resiliency strategy when using multiple DbContexts within an explicit BeginTransaction():
@@ -49,7 +62,10 @@ public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEve
         {
             // Achieving atomicity between original catalog database operation and the IntegrationEventLog thanks to a local transaction
             await catalogContext.SaveChangesAsync();
-            await integrationEventLogService.SaveEventAsync(evt, catalogContext.Database.CurrentTransaction);
+            foreach (var evt in eventList)
+            {
+                await integrationEventLogService.SaveEventAsync(evt, catalogContext.Database.CurrentTransaction);
+            }
         });
     }
 
