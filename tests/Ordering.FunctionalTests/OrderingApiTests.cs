@@ -95,6 +95,66 @@ public sealed class OrderingApiTests : IClassFixture<OrderingApiFixture>
     }
 
     [Fact]
+    public async Task ReleaseComplianceWithEmptyGuidFails()
+    {
+        var content = new StringContent(BuildOrder(), UTF8Encoding.UTF8, "application/json")
+        {
+            Headers = { { "x-requestid", Guid.Empty.ToString() } }
+        };
+        var response = await _httpClient.PutAsync(
+            "api/orders/compliance/release",
+            content,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReleaseComplianceNonExistentOrderFails()
+    {
+        var content = new StringContent(BuildOrder(), UTF8Encoding.UTF8, "application/json")
+        {
+            Headers = { { "x-requestid", Guid.NewGuid().ToString() } }
+        };
+        var response = await _httpClient.PutAsync(
+            "api/orders/compliance/release",
+            content,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RejectComplianceWithEmptyGuidFails()
+    {
+        var content = new StringContent(BuildRejectOrder(), UTF8Encoding.UTF8, "application/json")
+        {
+            Headers = { { "x-requestid", Guid.Empty.ToString() } }
+        };
+        var response = await _httpClient.PutAsync(
+            "api/orders/compliance/reject",
+            content,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RejectComplianceNonExistentOrderFails()
+    {
+        var content = new StringContent(BuildRejectOrder(), UTF8Encoding.UTF8, "application/json")
+        {
+            Headers = { { "x-requestid", Guid.NewGuid().ToString() } }
+        };
+        var response = await _httpClient.PutAsync(
+            "api/orders/compliance/reject",
+            content,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+    }
+
+    [Fact]
     public async Task GetStoredOrdersWithOrderId()
     {
         // Act
@@ -224,6 +284,16 @@ public sealed class OrderingApiTests : IClassFixture<OrderingApiFixture>
         var order = new
         {
             OrderNumber = "-1"
+        };
+        return JsonSerializer.Serialize(order);
+    }
+
+    string BuildRejectOrder()
+    {
+        var order = new
+        {
+            OrderNumber = "-1",
+            Reason = "Restricted destination"
         };
         return JsonSerializer.Serialize(order);
     }

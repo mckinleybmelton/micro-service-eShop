@@ -109,4 +109,70 @@ public class ComplianceHoldTests
         Assert.AreEqual(OrderStatus.AwaitingValidation, order.OrderStatus);
         Assert.IsEmpty(order.DomainEvents.OfType<OrderStatusChangedToAwaitingComplianceReviewDomainEvent>().ToList());
     }
+
+    [TestMethod]
+    public void ReleaseFromComplianceReview_moves_to_awaiting_validation_and_raises_event()
+    {
+        var order = CreateHeldOrder();
+
+        order.ReleaseFromComplianceReview();
+
+        Assert.AreEqual(OrderStatus.AwaitingValidation, order.OrderStatus);
+        Assert.AreEqual("Order released from compliance review.", order.Description);
+        Assert.IsNotEmpty(order.DomainEvents.OfType<OrderStatusChangedToAwaitingValidationDomainEvent>().ToList());
+    }
+
+    [TestMethod]
+    public void ReleaseFromComplianceReview_throws_when_not_held()
+    {
+        var address = new AddressBuilder().WithCountry("France").Build();
+        var order = new OrderBuilder(address)
+            .AddOne(1, "restricted-part", 10m, 0, string.Empty, exportClassification: ExportClassification.Controlled)
+            .Build();
+
+        Assert.ThrowsExactly<OrderingDomainException>(() => order.ReleaseFromComplianceReview());
+    }
+
+    [TestMethod]
+    public void RejectFromComplianceReview_cancels_with_reason_and_raises_event()
+    {
+        var order = CreateHeldOrder();
+
+        order.RejectFromComplianceReview("Restricted destination");
+
+        Assert.AreEqual(OrderStatus.Cancelled, order.OrderStatus);
+        Assert.AreEqual("Order rejected by compliance review: Restricted destination", order.Description);
+        Assert.IsNotEmpty(order.DomainEvents.OfType<OrderCancelledDomainEvent>().ToList());
+    }
+
+    [TestMethod]
+    public void RejectFromComplianceReview_throws_when_reason_missing()
+    {
+        var order = CreateHeldOrder();
+
+        Assert.ThrowsExactly<OrderingDomainException>(() => order.RejectFromComplianceReview(" "));
+    }
+
+    [TestMethod]
+    public void RejectFromComplianceReview_throws_when_not_held()
+    {
+        var address = new AddressBuilder().WithCountry("France").Build();
+        var order = new OrderBuilder(address)
+            .AddOne(1, "restricted-part", 10m, 0, string.Empty, exportClassification: ExportClassification.Controlled)
+            .Build();
+
+        Assert.ThrowsExactly<OrderingDomainException>(() => order.RejectFromComplianceReview("Restricted destination"));
+    }
+
+    private static Order CreateHeldOrder()
+    {
+        var address = new AddressBuilder().WithCountry("France").Build();
+        var order = new OrderBuilder(address)
+            .AddOne(1, "restricted-part", 10m, 0, string.Empty, exportClassification: ExportClassification.Controlled)
+            .Build();
+
+        order.SetAwaitingComplianceReviewStatus();
+        order.ClearDomainEvents();
+        return order;
+    }
 }

@@ -122,6 +122,41 @@ public class Order
         }
     }
 
+    /// <summary>
+    /// Compliance reviewer releases a held order so it continues to stock validation.
+    /// </summary>
+    public void ReleaseFromComplianceReview()
+    {
+        if (OrderStatus != OrderStatus.AwaitingComplianceReview)
+        {
+            StatusChangeException(OrderStatus.AwaitingValidation);
+        }
+
+        AddDomainEvent(new OrderStatusChangedToAwaitingValidationDomainEvent(Id, _orderItems));
+        OrderStatus = OrderStatus.AwaitingValidation;
+        Description = "Order released from compliance review.";
+    }
+
+    /// <summary>
+    /// Compliance reviewer rejects a held order; the order is cancelled with the given reason.
+    /// </summary>
+    public void RejectFromComplianceReview(string reason)
+    {
+        if (OrderStatus != OrderStatus.AwaitingComplianceReview)
+        {
+            StatusChangeException(OrderStatus.Cancelled);
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new OrderingDomainException("A rejection reason is required.");
+        }
+
+        OrderStatus = OrderStatus.Cancelled;
+        Description = $"Order rejected by compliance review: {reason.Trim()}";
+        AddDomainEvent(new OrderCancelledDomainEvent(this));
+    }
+
     public void SetStockConfirmedStatus()
     {
         if (OrderStatus == OrderStatus.AwaitingValidation)

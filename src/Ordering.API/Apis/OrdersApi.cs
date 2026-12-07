@@ -9,6 +9,8 @@ public static class OrdersApi
 
         api.MapPut("/cancel", CancelOrderAsync);
         api.MapPut("/ship", ShipOrderAsync);
+        api.MapPut("/compliance/release", ReleaseComplianceOrderAsync);
+        api.MapPut("/compliance/reject", RejectComplianceOrderAsync);
         api.MapGet("{orderId:int}", GetOrderAsync);
         api.MapGet("/", GetOrdersByUserAsync);
         api.MapPost("/draft", CreateOrderDraftAsync);
@@ -70,6 +72,64 @@ public static class OrdersApi
         if (!commandResult)
         {
             return TypedResults.Problem(detail: "Ship order failed to process.", statusCode: 500);
+        }
+
+        return TypedResults.Ok();
+    }
+
+    public static async Task<Results<Ok, BadRequest<string>, ProblemHttpResult>> ReleaseComplianceOrderAsync(
+        [FromHeader(Name = "x-requestid")] Guid requestId,
+        ReleaseComplianceOrderCommand command,
+        [AsParameters] OrderServices services)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return TypedResults.BadRequest("Empty GUID is not valid for request ID");
+        }
+
+        var requestReleaseOrder = new IdentifiedCommand<ReleaseComplianceOrderCommand, bool>(command, requestId);
+
+        services.Logger.LogInformation(
+            "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
+            requestReleaseOrder.GetGenericTypeName(),
+            nameof(requestReleaseOrder.Command.OrderNumber),
+            requestReleaseOrder.Command.OrderNumber,
+            requestReleaseOrder);
+
+        var commandResult = await services.Mediator.Send(requestReleaseOrder);
+
+        if (!commandResult)
+        {
+            return TypedResults.Problem(detail: "Release compliance order failed to process.", statusCode: 500);
+        }
+
+        return TypedResults.Ok();
+    }
+
+    public static async Task<Results<Ok, BadRequest<string>, ProblemHttpResult>> RejectComplianceOrderAsync(
+        [FromHeader(Name = "x-requestid")] Guid requestId,
+        RejectComplianceOrderCommand command,
+        [AsParameters] OrderServices services)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return TypedResults.BadRequest("Empty GUID is not valid for request ID");
+        }
+
+        var requestRejectOrder = new IdentifiedCommand<RejectComplianceOrderCommand, bool>(command, requestId);
+
+        services.Logger.LogInformation(
+            "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
+            requestRejectOrder.GetGenericTypeName(),
+            nameof(requestRejectOrder.Command.OrderNumber),
+            requestRejectOrder.Command.OrderNumber,
+            requestRejectOrder);
+
+        var commandResult = await services.Mediator.Send(requestRejectOrder);
+
+        if (!commandResult)
+        {
+            return TypedResults.Problem(detail: "Reject compliance order failed to process.", statusCode: 500);
         }
 
         return TypedResults.Ok();

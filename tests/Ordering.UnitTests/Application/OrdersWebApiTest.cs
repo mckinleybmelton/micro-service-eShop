@@ -163,4 +163,90 @@ public class OrdersWebApiTest
         var problem = Assert.IsInstanceOfType<ProblemHttpResult>(result.Result);
         Assert.AreEqual(500, problem.StatusCode);
     }
+
+    [TestMethod]
+    public async Task Release_compliance_order_with_requestId_success()
+    {
+        _mediatorMock.Send(Arg.Any<IdentifiedCommand<ReleaseComplianceOrderCommand, bool>>(), default)
+            .Returns(Task.FromResult(true));
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.ReleaseComplianceOrderAsync(
+            Guid.NewGuid(),
+            new ReleaseComplianceOrderCommand(1),
+            orderServices);
+
+        Assert.IsInstanceOfType<Ok>(result.Result);
+    }
+
+    [TestMethod]
+    public async Task Release_compliance_order_bad_request()
+    {
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.ReleaseComplianceOrderAsync(
+            Guid.Empty,
+            new ReleaseComplianceOrderCommand(1),
+            orderServices);
+
+        Assert.IsInstanceOfType<BadRequest<string>>(result.Result);
+    }
+
+    [TestMethod]
+    public async Task Release_compliance_order_returns_problem_when_command_fails()
+    {
+        _mediatorMock.Send(Arg.Any<IdentifiedCommand<ReleaseComplianceOrderCommand, bool>>(), default)
+            .Returns(Task.FromResult(false));
+        var services = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+
+        var result = await OrdersApi.ReleaseComplianceOrderAsync(
+            Guid.NewGuid(),
+            new ReleaseComplianceOrderCommand(1),
+            services);
+
+        var problem = Assert.IsInstanceOfType<ProblemHttpResult>(result.Result);
+        Assert.AreEqual(500, problem.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Reject_compliance_order_with_requestId_success()
+    {
+        _mediatorMock.Send(Arg.Any<IdentifiedCommand<RejectComplianceOrderCommand, bool>>(), default)
+            .Returns(Task.FromResult(true));
+
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.RejectComplianceOrderAsync(
+            Guid.NewGuid(),
+            new RejectComplianceOrderCommand(1, "Restricted destination"),
+            orderServices);
+
+        Assert.IsInstanceOfType<Ok>(result.Result);
+    }
+
+    [TestMethod]
+    public async Task Reject_compliance_order_bad_request()
+    {
+        var orderServices = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+        var result = await OrdersApi.RejectComplianceOrderAsync(
+            Guid.Empty,
+            new RejectComplianceOrderCommand(1, "Restricted destination"),
+            orderServices);
+
+        Assert.IsInstanceOfType<BadRequest<string>>(result.Result);
+    }
+
+    [TestMethod]
+    public async Task Reject_compliance_order_returns_problem_when_command_fails()
+    {
+        _mediatorMock.Send(Arg.Any<IdentifiedCommand<RejectComplianceOrderCommand, bool>>(), default)
+            .Returns(Task.FromResult(false));
+        var services = new OrderServices(_mediatorMock, _orderQueriesMock, _identityServiceMock, _loggerMock);
+
+        var result = await OrdersApi.RejectComplianceOrderAsync(
+            Guid.NewGuid(),
+            new RejectComplianceOrderCommand(1, "Restricted destination"),
+            services);
+
+        var problem = Assert.IsInstanceOfType<ProblemHttpResult>(result.Result);
+        Assert.AreEqual(500, problem.StatusCode);
+    }
 }

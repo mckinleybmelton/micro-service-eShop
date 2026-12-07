@@ -70,6 +70,16 @@ public abstract class IdentifiedCommandHandler<T, R> : IRequestHandler<Identifie
                         commandId = $"{shipOrderCommand.OrderNumber}";
                         break;
 
+                    case ReleaseComplianceOrderCommand releaseComplianceOrderCommand:
+                        idProperty = nameof(releaseComplianceOrderCommand.OrderNumber);
+                        commandId = $"{releaseComplianceOrderCommand.OrderNumber}";
+                        break;
+
+                    case RejectComplianceOrderCommand rejectComplianceOrderCommand:
+                        idProperty = nameof(rejectComplianceOrderCommand.OrderNumber);
+                        commandId = $"{rejectComplianceOrderCommand.OrderNumber}";
+                        break;
+
                     default:
                         idProperty = "Id?";
                         commandId = "n/a";

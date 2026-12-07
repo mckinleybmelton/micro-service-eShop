@@ -13,4 +13,10 @@ internal static partial class OrderingApiTrace
 
     [LoggerMessage(EventId = 4, EventName = "OrderHeldForComplianceReview", Level = LogLevel.Information, Message = "Order {OrderId} held for compliance review")]
     public static partial void LogOrderHeldForComplianceReview(ILogger logger, int orderId);
+
+    [LoggerMessage(EventId = 5, EventName = "OrderReleasedFromComplianceReview", Level = LogLevel.Information, Message = "Order {OrderId} released from compliance review")]
+    public static partial void LogOrderReleasedFromComplianceReview(ILogger logger, int orderId);
+
+    [LoggerMessage(EventId = 6, EventName = "OrderRejectedByComplianceReview", Level = LogLevel.Information, Message = "Order {OrderId} rejected by compliance review")]
+    public static partial void LogOrderRejectedByComplianceReview(ILogger logger, int orderId);
 }
