@@ -1,4 +1,5 @@
-﻿using eShop.Ordering.API.Application.Configuration;
+﻿using eShop.Ordering.API.Application.Compliance;
+using eShop.Ordering.API.Application.Configuration;
 using FluentValidation;
 
 internal static class Extensions
@@ -9,6 +10,8 @@ internal static class Extensions
 
         services.Configure<OrderingFeatureOptions>(
             builder.Configuration.GetSection(OrderingFeatureOptions.SectionName));
+
+        services.AddSingleton<IComplianceAuditLogger, ComplianceAuditLogger>();
         
         // Add the authentication services to DI
         builder.AddDefaultAuthentication();

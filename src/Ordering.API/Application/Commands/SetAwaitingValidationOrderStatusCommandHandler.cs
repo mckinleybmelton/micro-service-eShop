@@ -1,5 +1,6 @@
 ﻿namespace eShop.Ordering.API.Application.Commands;
 
+using eShop.Ordering.API.Application.Compliance;
 using eShop.Ordering.API.Application.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -8,15 +9,18 @@ public class SetAwaitingValidationOrderStatusCommandHandler : IRequestHandler<Se
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IOptions<OrderingFeatureOptions> _featureOptions;
+    private readonly IComplianceAuditLogger _complianceAuditLogger;
     private readonly ILogger<SetAwaitingValidationOrderStatusCommandHandler> _logger;
 
     public SetAwaitingValidationOrderStatusCommandHandler(
         IOrderRepository orderRepository,
         IOptions<OrderingFeatureOptions> featureOptions,
+        IComplianceAuditLogger complianceAuditLogger,
         ILogger<SetAwaitingValidationOrderStatusCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _featureOptions = featureOptions;
+        _complianceAuditLogger = complianceAuditLogger;
         _logger = logger;
     }
 
@@ -36,6 +40,16 @@ public class SetAwaitingValidationOrderStatusCommandHandler : IRequestHandler<Se
         if (_featureOptions.Value.ComplianceHold && orderToUpdate.RequiresComplianceReview())
         {
             OrderingApiTrace.LogOrderHeldForComplianceReview(_logger, orderToUpdate.Id);
+
+            if (_featureOptions.Value.ComplianceAuditLogging)
+            {
+                _complianceAuditLogger.LogHold(
+                    orderToUpdate.Id,
+                    ComplianceAuditLogger.SystemActor,
+                    ComplianceAuditLogger.AutomaticHoldReason,
+                    DateTimeOffset.UtcNow);
+            }
+
             orderToUpdate.SetAwaitingComplianceReviewStatus();
         }
         else

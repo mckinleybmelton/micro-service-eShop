@@ -9,4 +9,10 @@ public class OrderingFeatureOptions
     /// and compliance release/reject endpoints are available. Off by default.
     /// </summary>
     public bool ComplianceHold { get; set; }
+
+    /// <summary>
+    /// When enabled, hold / release / reject emit structured compliance audit logs (who, when, why)
+    /// with order ID only — no customer names, addresses, or payment details. Off by default.
+    /// </summary>
+    public bool ComplianceAuditLogging { get; set; }
 }

@@ -1,3 +1,4 @@
+using eShop.Ordering.API.Application.Compliance;
 using eShop.Ordering.API.Application.Configuration;
 using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 using eShop.Ordering.UnitTests.Domain;
@@ -9,6 +10,7 @@ namespace eShop.Ordering.UnitTests.Application;
 public class SetAwaitingValidationOrderStatusCommandHandlerTests
 {
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
+    private readonly IComplianceAuditLogger _complianceAuditLogger = Substitute.For<IComplianceAuditLogger>();
     private readonly ILogger<SetAwaitingValidationOrderStatusCommandHandler> _logger =
         Substitute.For<ILogger<SetAwaitingValidationOrderStatusCommandHandler>>();
 
@@ -27,6 +29,39 @@ public class SetAwaitingValidationOrderStatusCommandHandlerTests
     }
 
     [TestMethod]
+    public async Task Handle_writes_compliance_audit_hold_when_audit_flag_enabled()
+    {
+        var order = CreateOrder("Germany", ExportClassification.Controlled);
+        _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
+        _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var handler = CreateHandler(complianceHoldEnabled: true, complianceAuditLoggingEnabled: true);
+        var result = await handler.Handle(new SetAwaitingValidationOrderStatusCommand(1), CancellationToken.None);
+
+        Assert.IsTrue(result);
+        _complianceAuditLogger.Received(1).LogHold(
+            order.Id,
+            ComplianceAuditLogger.SystemActor,
+            ComplianceAuditLogger.AutomaticHoldReason,
+            Arg.Any<DateTimeOffset>());
+    }
+
+    [TestMethod]
+    public async Task Handle_skips_compliance_audit_hold_when_audit_flag_disabled()
+    {
+        var order = CreateOrder("Germany", ExportClassification.Controlled);
+        _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
+        _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var handler = CreateHandler(complianceHoldEnabled: true, complianceAuditLoggingEnabled: false);
+        var result = await handler.Handle(new SetAwaitingValidationOrderStatusCommand(1), CancellationToken.None);
+
+        Assert.IsTrue(result);
+        Assert.AreEqual(OrderStatus.AwaitingComplianceReview, order.OrderStatus);
+        _complianceAuditLogger.DidNotReceiveWithAnyArgs().LogHold(default, default, default, default);
+    }
+
+    [TestMethod]
     public async Task Handle_continues_to_validation_when_feature_disabled()
     {
         var order = CreateOrder("Germany", ExportClassification.Controlled);
@@ -38,6 +73,7 @@ public class SetAwaitingValidationOrderStatusCommandHandlerTests
 
         Assert.IsTrue(result);
         Assert.AreEqual(OrderStatus.AwaitingValidation, order.OrderStatus);
+        _complianceAuditLogger.DidNotReceiveWithAnyArgs().LogHold(default, default, default, default);
     }
 
     [TestMethod]
@@ -99,10 +135,17 @@ public class SetAwaitingValidationOrderStatusCommandHandlerTests
         Assert.AreEqual(OrderStatus.AwaitingComplianceReview, order.OrderStatus);
     }
 
-    private SetAwaitingValidationOrderStatusCommandHandler CreateHandler(bool complianceHoldEnabled)
+    private SetAwaitingValidationOrderStatusCommandHandler CreateHandler(
+        bool complianceHoldEnabled,
+        bool complianceAuditLoggingEnabled = false)
     {
-        var options = Options.Create(new OrderingFeatureOptions { ComplianceHold = complianceHoldEnabled });
-        return new SetAwaitingValidationOrderStatusCommandHandler(_orderRepository, options, _logger);
+        var options = Options.Create(new OrderingFeatureOptions
+        {
+            ComplianceHold = complianceHoldEnabled,
+            ComplianceAuditLogging = complianceAuditLoggingEnabled
+        });
+        return new SetAwaitingValidationOrderStatusCommandHandler(
+            _orderRepository, options, _complianceAuditLogger, _logger);
     }
 
     private static Order CreateOrder(string country, ExportClassification classification)
