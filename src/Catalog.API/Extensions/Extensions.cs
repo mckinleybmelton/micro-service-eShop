@@ -1,4 +1,5 @@
-﻿using eShop.Catalog.API.Services;
+﻿using eShop.Catalog.API.Configuration;
+using eShop.Catalog.API.Services;
 
 public static class Extensions
 {
@@ -34,6 +35,9 @@ public static class Extensions
 
         builder.Services.AddOptions<CatalogOptions>()
             .BindConfiguration(nameof(CatalogOptions));
+
+        builder.Services.Configure<CatalogFeatureOptions>(
+            builder.Configuration.GetSection(CatalogFeatureOptions.SectionName));
 
         if (builder.Configuration["OllamaEnabled"] is string ollamaEnabled && bool.Parse(ollamaEnabled))
         {

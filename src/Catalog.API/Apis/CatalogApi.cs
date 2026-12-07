@@ -392,19 +392,47 @@ public static class CatalogApi
         catalogItem.Embedding = await services.CatalogAI.GetEmbeddingAsync(catalogItem);
 
         var priceEntry = catalogEntry.Property(i => i.Price);
+        var classificationEntry = catalogEntry.Property(i => i.ExportClassification);
 
-        if (priceEntry.IsModified) // Save product's data and publish integration event through the Event Bus if price has changed
+        var eventsToPublish = new List<IntegrationEvent>();
+
+        if (priceEntry.IsModified)
         {
-            //Create Integration Event to be published through the Event Bus
-            var priceChangedEvent = new ProductPriceChangedIntegrationEvent(catalogItem.Id, productToUpdate.Price, priceEntry.OriginalValue);
-
-            // Achieving atomicity between original Catalog database operation and the IntegrationEventLog thanks to a local transaction
-            await services.EventService.SaveEventAndCatalogContextChangesAsync(priceChangedEvent);
-
-            // Publish through the Event Bus and mark the saved event as published
-            await services.EventService.PublishThroughEventBusAsync(priceChangedEvent);
+            eventsToPublish.Add(new ProductPriceChangedIntegrationEvent(
+                catalogItem.Id,
+                productToUpdate.Price,
+                priceEntry.OriginalValue));
         }
-        else // Just save the updated product because the Product's Price hasn't changed.
+
+        if (CatalogClassificationChangeRules.ShouldPublish(
+                classificationEntry.IsModified,
+                services.FeatureOptions.Value.CatalogItemClassificationChanged))
+        {
+            var classificationChangedEvent = CatalogClassificationChangeRules.BuildEvent(
+                catalogItem.Id,
+                classificationEntry.OriginalValue,
+                catalogItem.ExportClassification);
+
+            services.Logger.LogInformation(
+                "Catalog item classification changed for CatalogItemId {CatalogItemId} from {OldClassification} to {NewClassification}",
+                classificationChangedEvent.ProductId,
+                classificationChangedEvent.OldClassification,
+                classificationChangedEvent.NewClassification);
+
+            eventsToPublish.Add(classificationChangedEvent);
+        }
+
+        if (eventsToPublish.Count > 0)
+        {
+            // Achieving atomicity between original Catalog database operation and the IntegrationEventLog thanks to a local transaction
+            await services.EventService.SaveEventsAndCatalogContextChangesAsync(eventsToPublish);
+
+            foreach (var integrationEvent in eventsToPublish)
+            {
+                await services.EventService.PublishThroughEventBusAsync(integrationEvent);
+            }
+        }
+        else
         {
             await services.Context.SaveChangesAsync();
         }
@@ -426,7 +454,10 @@ public static class CatalogApi
             Price = product.Price,
             AvailableStock = product.AvailableStock,
             RestockThreshold = product.RestockThreshold,
-            MaxStockThreshold = product.MaxStockThreshold
+            MaxStockThreshold = product.MaxStockThreshold,
+            ExportClassification = product.ExportClassification == default
+                ? ExportClassification.Controlled
+                : product.ExportClassification
         };
         item.Embedding = await services.CatalogAI.GetEmbeddingAsync(item);
 

@@ -10,6 +10,11 @@ class CatalogItemEntityTypeConfiguration
         builder.Property(ci => ci.Name)
             .HasMaxLength(50);
 
+        builder.Property(ci => ci.ExportClassification)
+            .HasConversion<string>()
+            .HasMaxLength(30)
+            .HasDefaultValue(ExportClassification.Controlled);
+
         builder.Property(ci => ci.Embedding)
             .HasColumnType("vector(384)");
 

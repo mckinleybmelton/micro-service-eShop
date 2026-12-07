@@ -65,6 +65,13 @@ namespace eShop.Catalog.API.Infrastructure.Migrations
                     b.Property<Vector>("Embedding")
                         .HasColumnType("vector(384)");
 
+                    b.Property<string>("ExportClassification")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Controlled");
+
                     b.Property<int>("MaxStockThreshold")
                         .HasColumnType("integer");
 

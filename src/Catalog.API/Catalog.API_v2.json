@@ -940,6 +940,9 @@
             ],
             "format": "int32"
           },
+          "exportClassification": {
+            "$ref": "#/components/schemas/ExportClassification"
+          },
           "onReorder": {
             "type": "boolean"
           }
@@ -964,6 +967,7 @@
           }
         }
       },
+      "ExportClassification": { },
       "PaginatedItemsOfCatalogItem": {
         "required": [
           "pageIndex",

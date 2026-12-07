@@ -121,6 +121,54 @@ public sealed class CatalogApiTests : IClassFixture<CatalogApiFixture>
     [Theory]
     [InlineData(1.0)]
     [InlineData(2.0)]
+    public async Task GetCatalogItemIncludesExportClassification(double version)
+    {
+        var httpClient = CreateHttpClient(new ApiVersion(version));
+
+        var response = await httpClient.GetAsync("/api/catalog/items/1", TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var item = JsonSerializer.Deserialize<CatalogItem>(body, _jsonSerializerOptions);
+
+        Assert.Equal(ExportClassification.Controlled, item.ExportClassification);
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(2.0)]
+    public async Task UpdateCatalogItemClassificationPersistsWithFeatureFlagOff(double version)
+    {
+        // FeatureFlags:CatalogItemClassificationChanged defaults to false; classification still updates.
+        var httpClient = CreateHttpClient(new ApiVersion(version));
+
+        var response = await httpClient.GetAsync("/api/catalog/items/2", TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var itemToUpdate = JsonSerializer.Deserialize<CatalogItem>(body, _jsonSerializerOptions);
+
+        Assert.Equal(ExportClassification.Controlled, itemToUpdate.ExportClassification);
+        itemToUpdate.ExportClassification = ExportClassification.Unrestricted;
+
+        response = version switch
+        {
+            1.0 => await httpClient.PutAsJsonAsync("/api/catalog/items", itemToUpdate, TestContext.Current.CancellationToken),
+            2.0 => await httpClient.PutAsJsonAsync($"/api/catalog/items/{itemToUpdate.Id}", itemToUpdate, TestContext.Current.CancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(version), version, null)
+        };
+        response.EnsureSuccessStatusCode();
+
+        response = await httpClient.GetAsync("/api/catalog/items/2", TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var updatedItem = JsonSerializer.Deserialize<CatalogItem>(body, _jsonSerializerOptions);
+
+        Assert.Equal(itemToUpdate.Id, updatedItem.Id);
+        Assert.Equal(ExportClassification.Unrestricted, updatedItem.ExportClassification);
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(2.0)]
     public async Task GetCatalogItemsbyIds(double version)
     {
         var _httpClient = CreateHttpClient(new ApiVersion(version));
