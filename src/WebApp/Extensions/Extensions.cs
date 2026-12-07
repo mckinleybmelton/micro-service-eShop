@@ -1,4 +1,5 @@
 ﻿using eShop.Basket.API.Grpc;
+using eShop.WebApp.Services.Configuration;
 using eShop.WebApp.Services.OrderStatus.IntegrationEvents;
 using eShop.WebAppComponents.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -18,6 +19,9 @@ public static class Extensions
                .AddEventBusSubscriptions();
 
         builder.Services.AddHttpForwarderWithServiceDiscovery();
+
+        builder.Services.Configure<WebAppFeatureOptions>(
+            builder.Configuration.GetSection(WebAppFeatureOptions.SectionName));
 
         // Application services
         builder.Services.AddScoped<BasketState>();
@@ -43,6 +47,7 @@ public static class Extensions
     public static void AddEventBusSubscriptions(this IEventBusBuilder eventBus)
     {
         eventBus.AddSubscription<OrderStatusChangedToAwaitingValidationIntegrationEvent, OrderStatusChangedToAwaitingValidationIntegrationEventHandler>();
+        eventBus.AddSubscription<OrderStatusChangedToAwaitingComplianceReviewIntegrationEvent, OrderStatusChangedToAwaitingComplianceReviewIntegrationEventHandler>();
         eventBus.AddSubscription<OrderStatusChangedToPaidIntegrationEvent, OrderStatusChangedToPaidIntegrationEventHandler>();
         eventBus.AddSubscription<OrderStatusChangedToStockConfirmedIntegrationEvent, OrderStatusChangedToStockConfirmedIntegrationEventHandler>();
         eventBus.AddSubscription<OrderStatusChangedToShippedIntegrationEvent, OrderStatusChangedToShippedIntegrationEventHandler>();

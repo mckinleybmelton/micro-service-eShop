@@ -69,6 +69,7 @@
 
 .orders-item {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 1.75rem;
     align-self: stretch;
@@ -132,6 +133,20 @@
     color: var(--color-success);
     border-color: var(--color-success);
     background: var(--color-success-tint);
+}
+
+.order-status .status.awaitingcompliancereview {
+    color: var(--color-ink-2);
+    border-color: var(--color-line-strong);
+    background: var(--color-surface-2);
+}
+
+.order-held-message {
+    flex: 1 0 100%;
+    margin: 0.15rem 0 0;
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    line-height: 1.45;
 }
 
 @media only screen and (max-width: 480px) {

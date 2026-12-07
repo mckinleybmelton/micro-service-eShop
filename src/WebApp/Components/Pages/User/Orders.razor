@@ -1,7 +1,11 @@
 ﻿@page "/user/orders"
 @attribute [Authorize]
 @attribute [StreamRendering]
+@using eShop.WebApp.Services.ComplianceHold
+@using eShop.WebApp.Services.Configuration
+@using Microsoft.Extensions.Options
 @inject OrderingService OrderingService
+@inject IOptions<WebAppFeatureOptions> FeatureOptions
 
 <PageTitle>Orders | AdventureWorks</PageTitle>
 <SectionContent SectionName="page-header-title">Orders</SectionContent>
@@ -48,10 +52,16 @@ else
                    $@order.Total.ToPriceDisplay()
                 </div>
                 <div class="order-status">
-                    <span class="status @order.Status.ToLower()">
+                    <span class="status @order.Status.ToLowerInvariant()">
                         @order.Status
                     </span>
                 </div>
+                @if (HeldOrderCustomerMessage.ShouldDisplay(order.Status, complianceHoldEnabled))
+                {
+                    <p class="order-held-message" role="status">
+                        @HeldOrderCustomerMessage.Text
+                    </p>
+                }
             </li>
         }
     </ul>
@@ -60,9 +70,11 @@ else
 
 @code {
     private OrderRecord[]? orders;
+    private bool complianceHoldEnabled;
 
     protected override async Task OnInitializedAsync()
     {
+        complianceHoldEnabled = FeatureOptions.Value.ComplianceHold;
         orders = await OrderingService.GetOrders();
     }
 }
