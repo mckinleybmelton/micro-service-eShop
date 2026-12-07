@@ -1,4 +1,5 @@
 ﻿using eShop.Basket.API.Grpc;
+using eShop.WebApp.Services;
 using eShop.WebApp.Services.OrderStatus.IntegrationEvents;
 using eShop.WebAppComponents.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -18,6 +19,9 @@ public static class Extensions
                .AddEventBusSubscriptions();
 
         builder.Services.AddHttpForwarderWithServiceDiscovery();
+
+        builder.Services.Configure<WebAppFeatureOptions>(
+            builder.Configuration.GetSection(WebAppFeatureOptions.SectionName));
 
         // Application services
         builder.Services.AddScoped<BasketState>();

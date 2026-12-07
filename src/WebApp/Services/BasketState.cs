@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Options;
 using eShop.WebAppComponents.Catalog;
 using eShop.WebAppComponents.Services;
 
@@ -10,7 +11,8 @@ public class BasketState(
     BasketService basketService,
     CatalogService catalogService,
     OrderingService orderingService,
-    AuthenticationStateProvider authenticationStateProvider) : IBasketState
+    AuthenticationStateProvider authenticationStateProvider,
+    IOptions<WebAppFeatureOptions> featureOptions) : IBasketState
 {
     private Task<IReadOnlyCollection<BasketItem>>? _cachedBasket;
     private HashSet<BasketStateChangedSubscription> _changeSubscriptions = new();
@@ -85,7 +87,8 @@ public class BasketState(
         var buyerId = await authenticationStateProvider.GetBuyerIdAsync() ?? throw new InvalidOperationException("User does not have a buyer ID");
         var userName = await authenticationStateProvider.GetUserNameAsync() ?? throw new InvalidOperationException("User does not have a user name");
 
-        // Get details for the items in the basket
+        // Get details for the items in the basket (classification stamped here when feature flag is on;
+        // Ordering must not call Catalog synchronously at checkout).
         var orderItems = await FetchBasketItemsAsync();
 
         // Call into Ordering.API to create the order using those details
@@ -129,18 +132,11 @@ public class BasketState(
             var basketItems = new List<BasketItem>();
             var productIds = quantities.Select(row => row.ProductId);
             var catalogItems = (await catalogService.GetCatalogItems(productIds)).ToDictionary(k => k.Id, v => v);
+            var carryExportClassification = featureOptions.Value.CarryExportClassification;
             foreach (var item in quantities)
             {
                 var catalogItem = catalogItems[item.ProductId];
-                var orderItem = new BasketItem
-                {
-                    Id = Guid.NewGuid().ToString(), // TODO: this value is meaningless, use ProductId instead.
-                    ProductId = catalogItem.Id,
-                    ProductName = catalogItem.Name,
-                    UnitPrice = catalogItem.Price,
-                    Quantity = item.Quantity,
-                };
-                basketItems.Add(orderItem);
+                basketItems.Add(BasketItemFactory.FromCatalog(catalogItem, item.Quantity, carryExportClassification));
             }
 
             return basketItems;

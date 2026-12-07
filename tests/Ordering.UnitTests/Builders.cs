@@ -29,9 +29,10 @@ public class OrderBuilder
         decimal unitPrice,
         decimal discount,
         string pictureUrl,
-        int units = 1)
+        int units = 1,
+        ExportClassification exportClassification = ExportClassification.Controlled)
     {
-        order.AddOrderItem(productId, productName, unitPrice, discount, pictureUrl, units);
+        order.AddOrderItem(productId, productName, unitPrice, discount, pictureUrl, units, exportClassification);
         return this;
     }
 

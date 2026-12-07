@@ -1,4 +1,7 @@
-﻿namespace eShop.WebApp.Services;
+﻿using System.Text.Json.Serialization;
+using eShop.WebAppComponents.Catalog;
+
+namespace eShop.WebApp.Services;
 
 public class BasketItem
 {
@@ -8,4 +11,12 @@ public class BasketItem
     public decimal UnitPrice { get; set; }
     public decimal OldUnitPrice { get; set; }
     public int Quantity { get; set; }
+
+    /// <summary>
+    /// Classification stamped from Catalog when FeatureFlags:CarryExportClassification is enabled.
+    /// Carried into CreateOrder; Ordering does not call Catalog at checkout.
+    /// </summary>
+    [JsonConverter(typeof(NullableExportClassificationJsonConverter))]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportClassification? ExportClassification { get; set; }
 }

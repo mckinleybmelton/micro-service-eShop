@@ -13,7 +13,8 @@ public class CreateOrderDraftCommandHandler
         var orderItems = message.Items.Select(i => i.ToOrderItemDTO());
         foreach (var item in orderItems)
         {
-            order.AddOrderItem(item.ProductId, item.ProductName, item.UnitPrice, item.Discount, item.PictureUrl, item.Units);
+            order.AddOrderItem(item.ProductId, item.ProductName, item.UnitPrice, item.Discount, item.PictureUrl, item.Units,
+                item.ExportClassification);
         }
 
         return Task.FromResult(OrderDraftDTO.FromOrder(order));
@@ -36,7 +37,8 @@ public record OrderDraftDTO
                 UnitPrice = oi.UnitPrice,
                 PictureUrl = oi.PictureUrl,
                 Units = oi.Units,
-                ProductName = oi.ProductName
+                ProductName = oi.ProductName,
+                ExportClassification = oi.ExportClassification
             }),
             Total = order.GetTotal()
         };
@@ -56,4 +58,6 @@ public record OrderItemDTO
     public int Units { get; init; }
 
     public string PictureUrl { get; init; }
+
+    public ExportClassification ExportClassification { get; init; } = ExportClassification.Controlled;
 }
