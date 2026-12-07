@@ -1,4 +1,6 @@
-﻿namespace eShop.Catalog.API.IntegrationEvents;
+﻿using eShop.Catalog.API.Extensions;
+
+namespace eShop.Catalog.API.IntegrationEvents;
 
 public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEventService> logger,
     IEventBus eventBus,
@@ -12,7 +14,7 @@ public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEve
     {
         try
         {
-            logger.LogInformation("Publishing integration event: {IntegrationEventId_published} - ({@IntegrationEvent})", evt.Id, evt);
+            LogPublishing(evt);
 
             await integrationEventLogService.MarkEventAsInProgressAsync(evt.Id);
             await eventBus.PublishAsync(evt);
@@ -20,14 +22,26 @@ public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEve
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error Publishing integration event: {IntegrationEventId} - ({@IntegrationEvent})", evt.Id, evt);
+            CatalogApiTrace.LogCatalogIntegrationEventPublishFailed(
+                logger,
+                ex,
+                evt.Id,
+                evt.GetType().Name);
             await integrationEventLogService.MarkEventAsFailedAsync(evt.Id);
         }
     }
 
     public async Task SaveEventAndCatalogContextChangesAsync(IntegrationEvent evt)
     {
-        logger.LogInformation("CatalogIntegrationEventService - Saving changes and integrationEvent: {IntegrationEventId}", evt.Id);
+        CatalogApiTrace.LogCatalogIntegrationEventSaving(logger, evt.Id, evt.GetType().Name);
+
+        if (evt is CatalogItemClassificationChangedIntegrationEvent classificationChanged)
+        {
+            CatalogApiTrace.LogCatalogItemClassificationEventEnqueued(
+                logger,
+                classificationChanged.ProductId,
+                classificationChanged.Id);
+        }
 
         //Use of an EF Core resiliency strategy when using multiple DbContexts within an explicit BeginTransaction():
         //See: https://docs.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency            
@@ -37,6 +51,25 @@ public sealed class CatalogIntegrationEventService(ILogger<CatalogIntegrationEve
             await catalogContext.SaveChangesAsync();
             await integrationEventLogService.SaveEventAsync(evt, catalogContext.Database.CurrentTransaction);
         });
+    }
+
+    private void LogPublishing(IntegrationEvent evt)
+    {
+        if (evt is CatalogItemClassificationChangedIntegrationEvent classificationChanged)
+        {
+            CatalogApiTrace.LogCatalogIntegrationEventPublishing(
+                logger,
+                evt.Id,
+                evt.GetType().Name,
+                classificationChanged.ProductId);
+            return;
+        }
+
+        // Structured fields only — never dump event payloads (order events may include buyer names).
+        CatalogApiTrace.LogCatalogIntegrationEventPublishingWithoutItem(
+            logger,
+            evt.Id,
+            evt.GetType().Name);
     }
 
     private void Dispose(bool disposing)

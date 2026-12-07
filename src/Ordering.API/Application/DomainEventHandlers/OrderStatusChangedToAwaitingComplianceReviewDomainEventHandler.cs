@@ -28,8 +28,15 @@ public class OrderStatusChangedToAwaitingComplianceReviewDomainEventHandler
         var order = await _orderRepository.GetAsync(domainEvent.OrderId);
         var buyer = await _buyerRepository.FindByIdAsync(order.BuyerId.Value);
 
+        // BuyerName is carried for downstream consumers but must never appear in logs (§8).
         var integrationEvent = new OrderStatusChangedToAwaitingComplianceReviewIntegrationEvent(
             order.Id, order.OrderStatus, buyer.Name, buyer.IdentityGuid);
+
+        OrderingApiTrace.LogOrderComplianceIntegrationEventEnqueued(
+            _logger,
+            integrationEvent.GetType().Name,
+            order.Id,
+            integrationEvent.Id);
 
         await _orderingIntegrationEventService.AddAndSaveEventAsync(integrationEvent);
     }

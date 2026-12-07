@@ -7,23 +7,18 @@ public class GracePeriodConfirmedIntegrationEventHandler(
     /// <summary>
     /// Event handler which confirms that the grace period
     /// has been completed and order will not initially be cancelled.
-    /// Therefore, the order process continues for validation. 
+    /// Therefore, the order process continues for validation or compliance hold.
     /// </summary>
-    /// <param name="event">       
-    /// </param>
-    /// <returns></returns>
     public async Task Handle(GracePeriodConfirmedIntegrationEvent @event)
     {
-        logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
+        OrderingApiTrace.LogGracePeriodConfirmedForOrder(logger, @event.OrderId, @event.Id);
 
         var command = new SetAwaitingValidationOrderStatusCommand(@event.OrderId);
 
         logger.LogInformation(
-            "Sending command: {CommandName} - {IdProperty}: {CommandId} ({@Command})",
+            "Sending command: {CommandName} - OrderId: {OrderId}",
             command.GetGenericTypeName(),
-            nameof(command.OrderNumber),
-            command.OrderNumber,
-            command);
+            command.OrderNumber);
 
         await mediator.Send(command);
     }

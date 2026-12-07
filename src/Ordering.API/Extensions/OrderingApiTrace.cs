@@ -13,4 +13,22 @@ internal static partial class OrderingApiTrace
 
     [LoggerMessage(EventId = 4, EventName = "OrderHeldForComplianceReview", Level = LogLevel.Information, Message = "Order {OrderId} held for compliance review")]
     public static partial void LogOrderHeldForComplianceReview(ILogger logger, int orderId);
+
+    [LoggerMessage(EventId = 7, EventName = "OrderProceedingToStockValidation", Level = LogLevel.Information, Message = "Order {OrderId} proceeding to stock validation")]
+    public static partial void LogOrderProceedingToStockValidation(ILogger logger, int orderId);
+
+    [LoggerMessage(EventId = 8, EventName = "GracePeriodConfirmedForOrder", Level = LogLevel.Information, Message = "Grace period confirmed for order {OrderId} (IntegrationEventId: {IntegrationEventId})")]
+    public static partial void LogGracePeriodConfirmedForOrder(ILogger logger, int orderId, Guid integrationEventId);
+
+    [LoggerMessage(EventId = 9, EventName = "OrderComplianceIntegrationEventEnqueued", Level = LogLevel.Information, Message = "Enqueued {IntegrationEventType} for order {OrderId} (IntegrationEventId: {IntegrationEventId})")]
+    public static partial void LogOrderComplianceIntegrationEventEnqueued(ILogger logger, string integrationEventType, int orderId, Guid integrationEventId);
+
+    [LoggerMessage(EventId = 10, EventName = "IntegrationEventPublishing", Level = LogLevel.Information, Message = "Publishing integration event {IntegrationEventId} ({IntegrationEventType})")]
+    public static partial void LogIntegrationEventPublishing(ILogger logger, Guid integrationEventId, string integrationEventType);
+
+    [LoggerMessage(EventId = 11, EventName = "IntegrationEventPublishFailed", Level = LogLevel.Error, Message = "Error publishing integration event {IntegrationEventId} ({IntegrationEventType})")]
+    public static partial void LogIntegrationEventPublishFailed(ILogger logger, Exception exception, Guid integrationEventId, string integrationEventType);
+
+    [LoggerMessage(EventId = 12, EventName = "IntegrationEventEnqueued", Level = LogLevel.Information, Message = "Enqueued integration event {IntegrationEventId} ({IntegrationEventType})")]
+    public static partial void LogIntegrationEventEnqueued(ILogger logger, Guid integrationEventId, string integrationEventType);
 }

@@ -1,4 +1,6 @@
-﻿namespace eShop.Catalog.API.IntegrationEvents.EventHandling;
+﻿using eShop.Catalog.API.Extensions;
+
+namespace eShop.Catalog.API.IntegrationEvents.EventHandling;
 
 public class OrderStatusChangedToPaidIntegrationEventHandler(
     CatalogContext catalogContext,
@@ -7,7 +9,7 @@ public class OrderStatusChangedToPaidIntegrationEventHandler(
 {
     public async Task Handle(OrderStatusChangedToPaidIntegrationEvent @event)
     {
-        logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
+        CatalogApiTrace.LogCatalogOrderStockCheck(logger, @event.OrderId, @event.Id);
 
         //we're not blocking stock/inventory
         foreach (var orderStockItem in @event.OrderStockItems)

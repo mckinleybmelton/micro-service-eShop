@@ -1,4 +1,6 @@
-﻿namespace eShop.Catalog.API.IntegrationEvents.EventHandling;
+﻿using eShop.Catalog.API.Extensions;
+
+namespace eShop.Catalog.API.IntegrationEvents.EventHandling;
 
 public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
     CatalogContext catalogContext,
@@ -8,7 +10,7 @@ public class OrderStatusChangedToAwaitingValidationIntegrationEventHandler(
 {
     public async Task Handle(OrderStatusChangedToAwaitingValidationIntegrationEvent @event)
     {
-        logger.LogInformation("Handling integration event: {IntegrationEventId} - ({@IntegrationEvent})", @event.Id, @event);
+        CatalogApiTrace.LogCatalogOrderStockCheck(logger, @event.OrderId, @event.Id);
 
         var confirmedOrderStockItems = new List<ConfirmedOrderStockItem>();
 

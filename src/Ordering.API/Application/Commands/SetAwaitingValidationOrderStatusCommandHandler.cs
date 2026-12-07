@@ -40,6 +40,7 @@ public class SetAwaitingValidationOrderStatusCommandHandler : IRequestHandler<Se
         }
         else
         {
+            OrderingApiTrace.LogOrderProceedingToStockValidation(_logger, orderToUpdate.Id);
             orderToUpdate.SetAwaitingValidationStatus();
         }
 
