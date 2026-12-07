@@ -4,8 +4,8 @@ namespace eShop.Ordering.API.Application.Compliance;
 /// Structured compliance audit trail (who, when, why) keyed by order ID.
 /// Never log customer names, addresses, or payment details.
 /// <para>
-/// MS-17 / GULF-6: call <see cref="LogRelease"/> and <see cref="LogReject"/> from the
-/// release/reject command handlers once those endpoints land. Hold is wired in Ordering.
+/// Hold, release, and reject handlers call these methods via <see cref="ComplianceAuditHooks"/>
+/// when <c>FeatureFlags:ComplianceAuditLogging</c> is enabled.
 /// </para>
 /// </summary>
 public interface IComplianceAuditLogger

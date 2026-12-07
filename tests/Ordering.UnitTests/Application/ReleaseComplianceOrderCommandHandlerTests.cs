@@ -1,3 +1,4 @@
+using eShop.Ordering.API.Application.Compliance;
 using eShop.Ordering.API.Application.Configuration;
 using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 using eShop.Ordering.UnitTests.Domain;
@@ -9,6 +10,8 @@ namespace eShop.Ordering.UnitTests.Application;
 public class ReleaseComplianceOrderCommandHandlerTests
 {
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
+    private readonly IComplianceAuditLogger _complianceAuditLogger = Substitute.For<IComplianceAuditLogger>();
+    private readonly IIdentityService _identityService = Substitute.For<IIdentityService>();
     private readonly ILogger<ReleaseComplianceOrderCommandHandler> _logger =
         Substitute.For<ILogger<ReleaseComplianceOrderCommandHandler>>();
 
@@ -18,12 +21,47 @@ public class ReleaseComplianceOrderCommandHandlerTests
         var order = CreateHeldOrder();
         _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
         _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        _identityService.GetUserIdentity().Returns("reviewer-sub-1");
 
         var handler = CreateHandler(complianceHoldEnabled: true);
         var result = await handler.Handle(new ReleaseComplianceOrderCommand(1), CancellationToken.None);
 
         Assert.IsTrue(result);
         Assert.AreEqual(OrderStatus.AwaitingValidation, order.OrderStatus);
+    }
+
+    [TestMethod]
+    public async Task Handle_records_audit_release_when_audit_flag_enabled()
+    {
+        var order = CreateHeldOrder();
+        _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
+        _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        _identityService.GetUserIdentity().Returns("reviewer-sub-1");
+
+        var handler = CreateHandler(complianceHoldEnabled: true, complianceAuditLoggingEnabled: true);
+        var result = await handler.Handle(new ReleaseComplianceOrderCommand(1), CancellationToken.None);
+
+        Assert.IsTrue(result);
+        _complianceAuditLogger.Received(1).LogRelease(
+            order.Id,
+            "reviewer-sub-1",
+            ReleaseComplianceOrderCommandHandler.DefaultReleaseReason,
+            Arg.Any<DateTimeOffset>());
+    }
+
+    [TestMethod]
+    public async Task Handle_skips_audit_release_when_audit_flag_disabled()
+    {
+        var order = CreateHeldOrder();
+        _orderRepository.GetAsync(Arg.Any<int>()).Returns(order);
+        _orderRepository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        _identityService.GetUserIdentity().Returns("reviewer-sub-1");
+
+        var handler = CreateHandler(complianceHoldEnabled: true, complianceAuditLoggingEnabled: false);
+        var result = await handler.Handle(new ReleaseComplianceOrderCommand(1), CancellationToken.None);
+
+        Assert.IsTrue(result);
+        _complianceAuditLogger.DidNotReceiveWithAnyArgs().LogRelease(default, default, default, default);
     }
 
     [TestMethod]
@@ -39,6 +77,7 @@ public class ReleaseComplianceOrderCommandHandlerTests
         Assert.AreEqual(OrderStatus.AwaitingComplianceReview, order.OrderStatus);
         await _orderRepository.UnitOfWork.DidNotReceive()
             .SaveEntitiesAsync(Arg.Any<CancellationToken>());
+        _complianceAuditLogger.DidNotReceiveWithAnyArgs().LogRelease(default, default, default, default);
     }
 
     [TestMethod]
@@ -52,10 +91,17 @@ public class ReleaseComplianceOrderCommandHandlerTests
         Assert.IsFalse(result);
     }
 
-    private ReleaseComplianceOrderCommandHandler CreateHandler(bool complianceHoldEnabled)
+    private ReleaseComplianceOrderCommandHandler CreateHandler(
+        bool complianceHoldEnabled,
+        bool complianceAuditLoggingEnabled = false)
     {
-        var options = Options.Create(new OrderingFeatureOptions { ComplianceHold = complianceHoldEnabled });
-        return new ReleaseComplianceOrderCommandHandler(_orderRepository, options, _logger);
+        var options = Options.Create(new OrderingFeatureOptions
+        {
+            ComplianceHold = complianceHoldEnabled,
+            ComplianceAuditLogging = complianceAuditLoggingEnabled
+        });
+        return new ReleaseComplianceOrderCommandHandler(
+            _orderRepository, options, _complianceAuditLogger, _identityService, _logger);
     }
 
     private static Order CreateHeldOrder()

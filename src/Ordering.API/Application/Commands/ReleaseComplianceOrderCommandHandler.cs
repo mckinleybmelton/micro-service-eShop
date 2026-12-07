@@ -1,21 +1,30 @@
 namespace eShop.Ordering.API.Application.Commands;
 
+using eShop.Ordering.API.Application.Compliance;
 using eShop.Ordering.API.Application.Configuration;
 using Microsoft.Extensions.Options;
 
 public class ReleaseComplianceOrderCommandHandler : IRequestHandler<ReleaseComplianceOrderCommand, bool>
 {
+    public const string DefaultReleaseReason = "Released by compliance reviewer";
+
     private readonly IOrderRepository _orderRepository;
     private readonly IOptions<OrderingFeatureOptions> _featureOptions;
+    private readonly IComplianceAuditLogger _complianceAuditLogger;
+    private readonly IIdentityService _identityService;
     private readonly ILogger<ReleaseComplianceOrderCommandHandler> _logger;
 
     public ReleaseComplianceOrderCommandHandler(
         IOrderRepository orderRepository,
         IOptions<OrderingFeatureOptions> featureOptions,
+        IComplianceAuditLogger complianceAuditLogger,
+        IIdentityService identityService,
         ILogger<ReleaseComplianceOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _featureOptions = featureOptions;
+        _complianceAuditLogger = complianceAuditLogger;
+        _identityService = identityService;
         _logger = logger;
     }
 
@@ -41,7 +50,21 @@ public class ReleaseComplianceOrderCommandHandler : IRequestHandler<ReleaseCompl
 
         orderToUpdate.ReleaseFromComplianceReview();
         OrderingApiTrace.LogOrderReleasedFromComplianceReview(_logger, orderToUpdate.Id);
+
+        ComplianceAuditHooks.RecordReleaseIfEnabled(
+            _complianceAuditLogger,
+            _featureOptions.Value.ComplianceAuditLogging,
+            orderToUpdate.Id,
+            ResolveActor(),
+            DefaultReleaseReason);
+
         return await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+    }
+
+    private string ResolveActor()
+    {
+        var identity = _identityService.GetUserIdentity();
+        return string.IsNullOrWhiteSpace(identity) ? ComplianceAuditLogger.SystemActor : identity;
     }
 }
 

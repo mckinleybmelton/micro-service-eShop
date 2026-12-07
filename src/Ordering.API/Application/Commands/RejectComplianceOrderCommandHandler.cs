@@ -1,5 +1,6 @@
 namespace eShop.Ordering.API.Application.Commands;
 
+using eShop.Ordering.API.Application.Compliance;
 using eShop.Ordering.API.Application.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -7,15 +8,21 @@ public class RejectComplianceOrderCommandHandler : IRequestHandler<RejectComplia
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IOptions<OrderingFeatureOptions> _featureOptions;
+    private readonly IComplianceAuditLogger _complianceAuditLogger;
+    private readonly IIdentityService _identityService;
     private readonly ILogger<RejectComplianceOrderCommandHandler> _logger;
 
     public RejectComplianceOrderCommandHandler(
         IOrderRepository orderRepository,
         IOptions<OrderingFeatureOptions> featureOptions,
+        IComplianceAuditLogger complianceAuditLogger,
+        IIdentityService identityService,
         ILogger<RejectComplianceOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _featureOptions = featureOptions;
+        _complianceAuditLogger = complianceAuditLogger;
+        _identityService = identityService;
         _logger = logger;
     }
 
@@ -41,7 +48,21 @@ public class RejectComplianceOrderCommandHandler : IRequestHandler<RejectComplia
 
         orderToUpdate.RejectFromComplianceReview(command.Reason);
         OrderingApiTrace.LogOrderRejectedByComplianceReview(_logger, orderToUpdate.Id);
+
+        ComplianceAuditHooks.RecordRejectIfEnabled(
+            _complianceAuditLogger,
+            _featureOptions.Value.ComplianceAuditLogging,
+            orderToUpdate.Id,
+            ResolveActor(),
+            command.Reason);
+
         return await _orderRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+    }
+
+    private string ResolveActor()
+    {
+        var identity = _identityService.GetUserIdentity();
+        return string.IsNullOrWhiteSpace(identity) ? ComplianceAuditLogger.SystemActor : identity;
     }
 }
 

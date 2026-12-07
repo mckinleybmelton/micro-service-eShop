@@ -1,9 +1,8 @@
 namespace eShop.Ordering.API.Application.Compliance;
 
 /// <summary>
-/// Call-site guidance for MS-17 (release/reject). Ordering does not implement those
-/// endpoints here; inject <see cref="IComplianceAuditLogger"/> and invoke these helpers
-/// after a successful status transition when <c>FeatureFlags:ComplianceAuditLogging</c> is on.
+/// Call-site helpers for compliance release/reject. Invoke after a successful status
+/// transition when <c>FeatureFlags:ComplianceAuditLogging</c> is on.
 /// </summary>
 public static class ComplianceAuditHooks
 {
